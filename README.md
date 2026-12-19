@@ -1,20 +1,14 @@
-# E91 / ZRun JieLi diagnostic v0.1
+# E91 / ZRun JieLi diagnostic v0.2
 
-E91実機で確認された GATT 構成 (AE00/AE01/AE02 + c2e6fd00/FD01..FD05 + Battery) を対象にした読み取り専用のWeb Bluetooth診断ページです。
+E91/ZRun/JieLi系バッジ向けのWeb Bluetooth診断・静止画アップロードPoCです。
 
-## 実装済み
-- Web Bluetooth接続
-- AE02 / FD01 / FD03 / FD05 notify
-- JieLi相互認証
-- 認証暗号の実機由来テストベクタ自己試験
-- RCSP target info (0x03)
-- RCSP sys info (0x07)
-- Standard Battery Service読み出し
-- raw/FE/Qix通知ログ
+## v0.2
+- v0.1で実機確認済みのJieLi相互認証、TargetInfo、SysInfoを維持。
+- Battery Serviceが0-byteを返す場合にDataView例外を出さず、FD02/Qix battery queryへフォールバック。
+- 画像を368x368 JPEGへ変換（cover/contain/stretch、quality可変）。
+- CRC-16/XMODEM whole-file/per-chunk。
+- AE01のRCSP large-file transfer (`0x21`, `0x27`, `0x1B`, `0x01/0x1D`, `0x20`, `0x1C`) を実装。
+- window ACK (`0x1D`) に従うフロー制御。ACKなしのburst送信は行いません。
+- OTA / flash / eraseは実装していません。
 
-## 未実装
-- 画像/GIF/AVI upload
-- filesystem write
-- OTA / firmware update / raw flash
-
-`index.html`, `app.js`, `jl-auth.js`, `app.css` を同じHTTPSサイトへ配置してください。
+HTTPSまたはlocalhostで開いてください。
