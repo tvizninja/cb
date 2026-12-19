@@ -22,3 +22,10 @@ E91/ZRun/JieLi系バッジ向けのWeb Bluetooth診断・静止画アップロ�
 - OTA / flash / eraseは実装していません。
 
 HTTPSまたはlocalhostで開いてください。
+
+
+## v0.2.2
+
+- E91 `0x1B` metadata now uses the capture-verified layout: `seq + size32BE + CRC16BE + filename + NUL` (no random 2-byte token).
+- `0x1B` response status is validated explicitly; non-zero status aborts before waiting for a window ACK.
+- Metadata request/ack bytes are logged for E91 variant comparison.
