@@ -19,6 +19,15 @@ const FD_SERVICE='c2e6fd00-e966-1000-8000-bef9c223df6a',FD01='c2e6fd01-e966-1000
 const BAT_SERVICE='0000180f-0000-1000-8000-00805f9b34fb',BAT_CHAR='00002a19-0000-1000-8000-00805f9b34fb';
 const state={device:null,server:null,aeWrite:null,fdWrite:null,notify:[],queue:[],auth:false,seq:1,qixSeq:0,battery:null,imageBitmap:null,jpeg:null,fileCompleteAuto:false,fileCompleteHandled:false};
 function hex(a){return [...a].map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase()}function hexBytes(s){const c=s.replace(/[^0-9a-f]/gi,'');const o=new Uint8Array(c.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(c.slice(i*2,i*2+2),16);return o}
+function bytesToHex(bytes, max = Infinity) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes?.buffer ?? bytes ?? []);
+  const n = Math.min(u8.length, max);
+  let out = '';
+  for (let i = 0; i < n; i++) out += (i ? ' ' : '') + u8[i].toString(16).padStart(2, '0').toUpperCase();
+  if (n < u8.length) out += ` … (+${u8.length - n} bytes)`;
+  return out;
+}
+
 function log(msg,obj){const t=new Date().toISOString(),line=`[${t}] ${msg}${obj!==undefined?' '+JSON.stringify(obj):''}`;$('log').textContent+=line+'\n';$('log').scrollTop=$('log').scrollHeight;console.log(line)}const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function parseFE(raw){if(raw.length<8||raw[0]!==0xfe||raw[1]!==0xdc||raw[2]!==0xba||raw.at(-1)!==0xef)return null;const len=(raw[5]<<8)|raw[6];if(raw.length!==8+len)return null;return{flag:raw[3],cmd:raw[4],body:raw.slice(7,-1)}}
 function buildFE(flag,cmd,body){const o=new Uint8Array(8+body.length);o.set([0xfe,0xdc,0xba,flag,cmd,(body.length>>8)&255,body.length&255]);o.set(body,7);o[o.length-1]=0xef;return o}

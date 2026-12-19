@@ -29,3 +29,8 @@ HTTPSまたはlocalhostで開いてください。
 - E91 `0x1B` metadata now uses the capture-verified layout: `seq + size32BE + CRC16BE + filename + NUL` (no random 2-byte token).
 - `0x1B` response status is validated explicitly; non-zero status aborts before waiting for a window ACK.
 - Metadata request/ack bytes are logged for E91 variant comparison.
+
+
+## v0.2.3
+- Fixed missing `bytesToHex()` helper that caused a ReferenceError immediately before metadata upload.
+- Added helper-reference regression check for the image upload path.
