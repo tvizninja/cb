@@ -1,3 +1,13 @@
+# E91 diagnostic v0.2.1
+
+Regression fix for v0.2 connection-button initialization.
+
+- Bundles JieLi auth code into app.js; no ES-module import dependency.
+- Adds `UI ready` and `Connect button clicked` diagnostics.
+- Checks HTTPS/localhost and `navigator.bluetooth` before requestDevice.
+- Fixes invalid `meta.at(-1)=0` upload code to indexed assignment.
+- Keeps v0.2 image-transfer implementation unchanged otherwise.
+
 # E91 / ZRun JieLi diagnostic v0.2
 
 E91/ZRun/JieLi系バッジ向けのWeb Bluetooth診断・静止画アップロードPoCです。
