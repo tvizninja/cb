@@ -78,3 +78,5 @@ footer small { font-size:.72rem; letter-spacing:.02em; }
 .anim-meta-block div { display:flex; justify-content:space-between; gap:.7rem; }
 .anim-meta-block strong { text-align:right; overflow-wrap:anywhere; }
 .progress-caption { margin-top: .65rem; font-size: .82rem; opacity: .72; }
+
+.hidden { display:none !important; }

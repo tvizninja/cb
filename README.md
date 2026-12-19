@@ -1,36 +1,68 @@
-# E91 diagnostic v0.2.1
+# Badge Web BLE v0.7.0
 
-Regression fix for v0.2 connection-button initialization.
+Web Bluetooth から 368x368 デジタルバッジを扱う統合PoCです。2系統のデバイスバックエンドを1つのUIに統合しています。
 
-- Bundles JieLi auth code into app.js; no ES-module import dependency.
-- Adds `UI ready` and `Connect button clicked` diagnostics.
-- Checks HTTPS/localhost and `navigator.bluetooth` before requestDevice.
-- Fixes invalid `meta.at(-1)=0` upload code to indexed assignment.
-- Keeps v0.2 image-transfer implementation unchanged otherwise.
+## 対応バックエンド
 
-# E91 / ZRun JieLi diagnostic v0.2
+### KEIYO / Beambox F1系
 
-E91/ZRun/JieLi系バッジ向けのWeb Bluetooth診断・静止画アップロードPoCです。
+- GATT service: `000001f0-0000-1000-8000-00805f9b34fb`
+- write: `000001f1-0000-1000-8000-00805f9b34fb`
+- notify: `000001f2-0000-1000-8000-00805f9b34fb`
+- 静止画: `F1 06` / `type:6` / IMB + JPEG（実機確認済み）
+- アニメーション: `F1 05` / `type:5` JPEG-frame container（実機確認済み）
+- `type:6 / F1 06` にアニメーションコンテナを与える実験は、実機で先頭フレームのみ静止画表示になることを確認済み
 
-## v0.2
-- v0.1で実機確認済みのJieLi相互認証、TargetInfo、SysInfoを維持。
-- Battery Serviceが0-byteを返す場合にDataView例外を出さず、FD02/Qix battery queryへフォールバック。
-- 画像を368x368 JPEGへ変換（cover/contain/stretch、quality可変）。
-- CRC-16/XMODEM whole-file/per-chunk。
-- AE01のRCSP large-file transfer (`0x21`, `0x27`, `0x1B`, `0x01/0x1D`, `0x20`, `0x1C`) を実装。
-- window ACK (`0x1D`) に従うフロー制御。ACKなしのburst送信は行いません。
-- OTA / flash / eraseは実装していません。
+### ZRun / JieLi E91系
 
-HTTPSまたはlocalhostで開いてください。
+- RCSP service: `0000ae00-0000-1000-8000-00805f9b34fb`
+  - AE01 Write Without Response
+  - AE02 Notify
+- Qix/control service: `c2e6fd00-e966-1000-8000-bef9c223df6a`
+  - FD02 write
+  - FD01/FD03/FD05 notify
+- JieLi challenge-response authentication（実機確認済み）
+- TargetInfo / SysInfo（実機確認済み）
+- Battery: standard 180F read + Qix 0x29/0x27 fallback（Qix経路を実機確認済み）
+- JPEG large-file transfer（実機確認済み）
+  - CRC-16/XMODEM
+  - metadata: `seq + size32BE + crc16BE + filename NUL`
+  - E91実機では upstream の random2 付きmetadataを拒否したため、キャプチャ確認済みの random2なし形式を使用
+  - chunk 490 bytes / window 3920 bytesを実機確認済み
+- アニメーション/動画: JPEG列をMJPEG AVIへ変換して同じlarge-file transferを利用（実装済み・E91実機再生確認待ち）
 
+## E91アニメーション試験
 
-## v0.2.2
+公開されている E87/ZRun 系実装では、動画・GIF・画像列をMJPEG AVIとしてlarge-file transferする実装が存在します。v0.7.0では、既存のGIF/MP4フレーム抽出を共通利用し、生成済み368x368 JPEG列を標準MJPEG AVIへパックします。
 
-- E91 `0x1B` metadata now uses the capture-verified layout: `seq + size32BE + CRC16BE + filename + NUL` (no random 2-byte token).
-- `0x1B` response status is validated explicitly; non-zero status aborts before waiting for a window ACK.
-- Metadata request/ack bytes are logged for E91 variant comparison.
+AVIビルダーはローカルで `ffprobe` による構造検証を行い、368x368 / MJPEG / 指定fps / 指定フレーム数として認識されることを確認しています。
 
+初回E91実機試験では保守的に900 KiB以下を推奨し、それを超えるAVIは送信をブロックします。まず「ムービングカラーバー / 1秒 / 5〜10fps」で試してください。
 
-## v0.2.3
-- Fixed missing `bytesToHex()` helper that caused a ReferenceError immediately before metadata upload.
-- Added helper-reference regression check for the image upload path.
+## 使い方
+
+HTTPS（または localhost）の静的Webサーバーへこのディレクトリを配置します。Android ChromeなどWeb Bluetooth対応ブラウザを使います。
+
+1. 接続タブでデバイス系統を選択
+2. デバイスを選択して接続
+3. E91の場合は「E91認証」を実行（画像転送時にも必要なら自動認証）
+4. 画像タブでクロップ・JPEG生成・送信
+5. アニメーションタブでJPEG列生成・プレビュー・送信
+
+E91の初回アニメーション試験は、ムービングカラーバー 1秒 / 5fps または 10fps / JPEG品質 0.70〜0.82 を推奨します。
+
+## 安全範囲
+
+- OTA / firmware flash / erase は実装していません。
+- E91では通常のメディアファイル転送経路だけを使用します。
+- 転送中はBLE接続を維持してください。
+- E91のアニメーション表示についてはv0.7.0時点で実機確認待ちです。転送ACKはファイル受理を意味し、表示・再生成功とは区別してください。
+
+## 参照した公開プロジェクト
+
+- `hybridherbst/web-bluetooth-e87` — Web BluetoothによるE87/JieLi RCSP、windowed upload、AVI upload mode
+- `jumpingmushroom/e87_badge` — E87プロトコル解析、JPEG/GIF/MJPEG AVI等の実機実装
+- `ElectronicCats/jieli-ble-badge-research` — JieLi RCSP / Qixサービス解析
+- `Manaiakalani/auracast` — Web BluetoothでのE87/L8/X9系、GIF/動画からMJPEG AVIへの変換と転送
+
+公開コードは仕様・実機挙動の照合に利用し、本アプリ側は既存F1アプリの構造に合わせて独立したバックエンドとして統合しています。
